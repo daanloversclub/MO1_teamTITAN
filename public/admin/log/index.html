@@ -42,13 +42,13 @@ main{max-width:860px;margin:0 auto;padding:24px clamp(14px,4vw,40px) 70px}
 let S,SR;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd=d=>(d||'').replace(/-/g,'.'),today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const msg=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2600)};
+const msg=(t,ms=2600)=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',ms)};
 const clean=h=>{const d=new DOMParser().parseFromString(h||'','text/html');d.querySelectorAll('script,iframe,object,embed,style,link').forEach(e=>e.remove());d.body.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>{if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))e.removeAttribute(a.name)}));return d.body.innerHTML};
 const rs=(f,m=900)=>new Promise(r=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};i.src=u});
 const cf=(a,v)=>`<span class="cf"><input type="color" ${a} value="${v}"><input class="hx" maxlength="7" value="${v}" aria-label="색상 코드"></span>`;
 const P=()=>S.pairs[PI]||S.pairs[0],L=()=>{const p=P();p.posts=p.posts||[[],[]];return p.posts[KD]=p.posts[KD]||[]};
 async function load(){let d=null;try{const r=await fetch(BASE+'api/data',{cache:'no-store'});if(r.ok)d=await r.json()}catch(e){}if(!d&&ED){try{d=JSON.parse(localStorage.getItem(K))}catch(e){}}return d&&d.pairs&&d.pairs.length?d:{theme:{main:'#080808',acc:'#ec0060'},pairs:[{posts:[[],[]]}]}}
-async function put(){if(!ED)return false;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{const r=await fetch(BASE+'api/admin/data',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(S)});msg(r.ok?'저장됨':'저장 실패 ('+r.status+') — 로그인(Access) 설정을 확인하세요');return r.ok}catch(e){msg('서버에 저장하지 못했어요');return false}}
+async function put(){if(!ED)return false;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{const r=await fetch(BASE+'api/admin/data',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(S)});if(r.ok)msg('서버에 저장됨 — 방문자 화면에는 최대 1분 뒤 반영돼요');else msg('저장 실패 ('+r.status+'): '+(await r.text()).slice(0,120),7000);return r.ok}catch(e){msg('서버에 연결하지 못했어요',7000);return false}}
 function render(){const h=location.hash.slice(1),m=$('#lm'),O=!KD,e=L().find(p=>p.id==h.slice(1));
 $('#lt').innerHTML=O?'PIT OUT <em>RACE LOG</em>':'PIT IN <em>DAILY LOG</em>';$('#nw').style.display=h?'none':'';scrollTo(0,0);
 if(ED&&(h=='new'||(h[0]=='e'&&e))){const x=h=='new'?{}:e;

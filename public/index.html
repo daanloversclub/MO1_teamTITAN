@@ -186,6 +186,8 @@ body{min-height:100svh;overflow:hidden}
 .pl{color:var(--acc)}
 .tr.ed{cursor:default}.tf{display:grid;gap:6px;flex:1}
 .gt.big2{width:calc(50% - 4px)}
+.sbar{display:flex;gap:10px;align-items:center;font-size:12px;flex-wrap:wrap}
+#sst{max-width:46vw}
 @media(max-width:600px){
  .hero{width:100vw;height:100svh;aspect-ratio:auto;background-size:auto 100%;background-position:center}
  .control-cover{left:2%;top:64%;width:30%;height:19%}
@@ -207,7 +209,7 @@ body{min-height:100svh;overflow:hidden}
 </section>
 <section class="screen hidden" id="next" aria-label="피트월" aria-hidden="true"><div class="wall">
 <div class="chk"></div>
-<header class="top"><h1 id="pt"></h1><span class="eb">MOTIVO 1 • TEAM TITAN</span><span class="sp"></span><span class="pg" id="pg"></span><button class="ib" id="nx" type="button">NEXT PAIR ›</button><button class="ib adm" id="gear" type="button">⚙ COLOR</button></header>
+<header class="top"><h1 id="pt"></h1><span class="eb">MOTIVO 1 • TEAM TITAN</span><span class="sp"></span><span class="sbar adm"><span id="sst"></span><button class="ib" id="svb" type="button">SAVE</button></span><span class="pg" id="pg"></span><button class="ib" id="nx" type="button">NEXT PAIR ›</button><button class="ib adm" id="gear" type="button">⚙ COLOR</button></header>
 <div class="set adm" id="set" hidden><label>메인 색<span class="cf"><input type="color" id="cm"><input class="hx" maxlength="7" aria-label="색상 코드"></span></label><label>포인트 색<span class="cf"><input type="color" id="ca"><input class="hx" maxlength="7" aria-label="색상 코드"></span></label><button class="ib" id="rst" type="button">기본색으로</button><button class="ib" id="add" type="button">+ ADD PAIR</button><button class="ib" id="rm" type="button">이 페어 삭제</button><button class="ib" id="rall" type="button">전체 데이터 비우기</button></div>
 <main class="stage">
 <div class="passes" id="passes"></div>
@@ -265,8 +267,16 @@ const fix=p=>{p.radio=p.radio||[];p.tracks=p.tracks||[];p.album=p.album||[];p.in
 const COL={SEVEN:'#e53935',EIGHT:'#b9a3f0',NINE:'#2f6bff',ZERO:'#3de0c0',YVAN:'#163a82',HANYA:'#ffb3cf',DEMON:'#9a9a9a',WONHA:'#000000',VEGA:'#0e2656'};
 const cf=(a,v)=>`<span class="cf"><input type="color" ${a} value="${v}"><input class="hx" maxlength="7" value="${v}" aria-label="색상 코드"></span>`;
 const sx=(id,v)=>{$(id).value=v;$(id).nextElementSibling.value=v};
-const msg=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2600)};
-let ST;const save=()=>{if(!ED)return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(ST);ST=setTimeout(async()=>{try{const r=await fetch(BASE+'api/admin/data',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(S)});msg(r.ok?'저장됨':'저장 실패 ('+r.status+') — 로그인(Access) 설정을 확인하세요')}catch(e){msg('서버에 저장하지 못했어요 (이 브라우저에만 저장됨)')}},1500)};
+const msg=(t,ms=2600)=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',ms)};
+let ST,DIRTY=false,BM=['',0];
+const stat=(t,bad)=>{const e=$('#sst');if(e){e.textContent=t;e.style.color=bad?'#ff6b6b':'var(--mut)'}};
+async function push(){if(!ED)return;clearTimeout(ST);stat('저장 중…');try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+try{const r=await fetch(BASE+'api/admin/data',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(S)});
+if(r.ok){DIRTY=false;stat('서버에 저장됨 ✓ '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));msg('서버에 저장됨 — 방문자 화면에는 최대 1분 뒤 반영돼요')}
+else{const t=await r.text();stat('서버 저장 실패 ('+r.status+') — 이 브라우저에만 저장됨',1);msg('저장 실패 ('+r.status+'): '+t.slice(0,120),7000)}}
+catch(e){stat('서버 연결 실패 — 이 브라우저에만 저장됨',1);msg('서버에 연결하지 못했어요',7000)}}
+const save=()=>{if(!ED)return;DIRTY=true;stat('저장 대기…');clearTimeout(ST);ST=setTimeout(push,1500)};
+addEventListener('beforeunload',e=>{if(ED&&DIRTY){e.preventDefault();e.returnValue=''}});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cp=()=>S.pairs[S.cur],pn=()=>String(S.cur+1).padStart(2,'0'),fd=d=>(d||'').replace(/-/g,'.');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -336,6 +346,7 @@ $('#ca').oninput=e=>{S.theme.acc=e.target.value;theme();save()};
 $('#rst').onclick=()=>{S.theme={main:'#080808',acc:'#ec0060'};theme();save();sx('#cm','#080808');sx('#ca','#ec0060')};
 $('#add').onclick=()=>{S.pairs.push(mkPair());S.cur=S.pairs.length-1;save();renderPair();$('#set').hidden=true};
 $('#rm').onclick=()=>{if(confirm('이 페어 페이지를 삭제할까요?')){S.pairs.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);save();renderPair()}};
+$('#svb').onclick=push;
 $('#rall').onclick=()=>{if(confirm('모든 내용(사진·글 포함)을 비울까요? 되돌릴 수 없어요.')){S=defS();theme();save();renderPair();$('#set').hidden=true}};
 /* 레이스 시뮬레이션: 점의 위치 = 순위표 */
 const N=['SEVEN','EIGHT','NINE','ZERO','YVAN','HANYA','DEMON','WONHA','VEGA','MIR'],ME=9,LAP=22,TOT=50,H=36;
@@ -355,10 +366,10 @@ requestAnimationFrame(tick)}
 document.addEventListener('input',e=>{if(ED&&e.target.id=='gpi'){S.gp=e.target.value;save()}if(ED&&e.target.id=='pti'){cp().title=e.target.value;save()}});
 if(!ED)document.body.classList.add('ro');
 requestAnimationFrame(tick);
-(async()=>{let d=null;try{const r=await fetch(BASE+'api/data',{cache:'no-store'});if(r.ok)d=await r.json()}catch(e){}
-if(!d&&ED){try{d=JSON.parse(localStorage.getItem(K))}catch(e){}}
+(async()=>{let d=null;try{const r=await fetch(BASE+'api/data',{cache:'no-store'});if(r.ok)d=await r.json();else BM=['읽기 API 오류 ('+r.status+') — Functions·KV 설정을 확인하세요',1]}catch(e){BM=['서버(API)에 연결할 수 없어요 (로컬에서 열었다면 정상)',1]}
+if(!d&&ED){try{d=JSON.parse(localStorage.getItem(K));if(d){DIRTY=true;BM=['서버에는 아직 저장되지 않았어요 — SAVE를 눌러주세요',1]}}catch(e){}}
 S=d&&d.pairs&&d.pairs.length?d:defS();S.gp=S.gp||'';S.pairs.forEach(fix);theme();renderPair();board();
-if(ED){document.title='ADMIN · '+document.title;intro.style.display='none';next.classList.remove('hidden');next.setAttribute('aria-hidden','false')}})();
+if(ED){stat(BM[0],BM[1]);document.title='ADMIN · '+document.title;intro.style.display='none';next.classList.remove('hidden');next.setAttribute('aria-hidden','false')}})();
 </script>
 </body>
 </html>
